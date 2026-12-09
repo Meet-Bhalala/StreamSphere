@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'https://streamsphere-jc94.onrender.com',
+  baseURL: 'https://streamsphere-jc94.onrender.com/api/v1',
   withCredentials: true, // Necessary to send and receive JWT cookies
 });
 
