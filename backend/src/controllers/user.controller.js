@@ -5,6 +5,13 @@ import {deleteOnCloudinary, uploadOnCloudinary} from "../utils/cloudinary.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import jwt from "jsonwebtoken"
 import mongoose from "mongoose"
+import { Video } from "../models/video.model.js"
+
+const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+}
 
 
 
@@ -124,14 +131,9 @@ const loginUser = asyncHandler(async (req,res)=>{
         "-password -refreshToken"
     )
 
-    const options={
-        httpOnly:true,
-        secure:true
-    }
-
     return res.status(200)
-    .cookie("accessToken",accessToken,options)
-    .cookie("refreshToken",refreshToken,options)
+    .cookie("accessToken",accessToken,cookieOptions)
+    .cookie("refreshToken",refreshToken,cookieOptions)
     .json(
         new ApiResponse(
             200,
@@ -157,14 +159,9 @@ const loggoutUser=asyncHandler(async(req,res)=> {
         }
     )
 
-    const options={
-        httpOnly:true,
-        secure:true
-    }
-
     return res.status(200)
-    .clearCookie("accessToken",options)
-    .clearCookie("refreshToken",options)
+    .clearCookie("accessToken",cookieOptions)
+    .clearCookie("refreshToken",cookieOptions)
     .json(new ApiResponse(200,{},"User loggout"))
 
 })
@@ -192,16 +189,11 @@ const refreshAccessToken=asyncHandler(async(req,res) => {
             throw new ApiError(401,"Refresh Token is expired or used")    
         }
     
-        const options={
-            httpOnly:true,
-            secure:true,
-        }
-    
         const {accessToken,newRefreshToken}=await generateAccessAndRefereshTokens(user._id)
-    
+
         return res.status(200)
-        .cookie("accessToken",accessToken,options)
-        .cookie("refreshToken",newRefreshToken,options)
+        .cookie("accessToken",accessToken,cookieOptions)
+        .cookie("refreshToken",newRefreshToken,cookieOptions)
         .json(
             new ApiResponse(
                 200,
@@ -364,10 +356,14 @@ const getUserChannelProfile=asyncHandler(async(req,res) => {
         {
             $addFields:{
                 subscribersCount:{
-                    $size:"$subscribers"
+                    $size:{
+                        $setUnion:["$subscribers.subscriber",[]]
+                    }
                 },
                 channelsSubcribedToCount:{
-                    $size:"$subscribedTo"
+                    $size:{
+                        $setUnion:["$subscribedTo.channel",[]]
+                    }
                 },
                 isSubscribed:{
                     $cond:{
@@ -402,6 +398,30 @@ const getUserChannelProfile=asyncHandler(async(req,res) => {
     return res.status(200)
     .json(new ApiResponse(200,channel[0],"User channel fetched successfully"))
 
+})
+
+const getChannelVideos = asyncHandler(async (req, res) => {
+    const { username } = req.params
+    if(!username?.trim())
+    {
+        throw new ApiError(400,"username is missing")
+    }
+
+    const channel = await User.findOne({ username: username.toLowerCase() }).select("_id")
+    if(!channel)
+    {
+        throw new ApiError(404,"Channel does not exist")
+    }
+
+    const videos = await Video.find({
+        owner: channel._id,
+        isPublished: true,
+    })
+        .sort({ createdAt: -1 })
+        .select("videoFile thumbnail title description duration views createdAt")
+
+    return res.status(200)
+        .json(new ApiResponse(200,videos,"Channel videos fetched successfully"))
 })
 
 const getWatchHistory= asyncHandler(async(req,res) => {
@@ -462,5 +482,6 @@ export {
     updateUserAvatar,
     updateUserCoverImage,
     getUserChannelProfile,
+    getChannelVideos,
     getWatchHistory,
 }

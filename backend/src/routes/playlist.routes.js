@@ -6,6 +6,7 @@ import {
     getPlaylistById,
     getUserPlaylists,
     removeVideoFromPlaylist,
+    reorderPlaylist,
     updatePlaylist,
 } from "../controllers/playlist.controller.js"
 import {verifyJWT} from "../middlewares/auth.middleware.js"
@@ -24,6 +25,7 @@ router
 
 router.route("/add/:videoId/:playlistId").patch(addVideoToPlaylist);
 router.route("/remove/:videoId/:playlistId").patch(removeVideoFromPlaylist);
+router.route("/reorder/:playlistId").patch(reorderPlaylist);
 
 router.route("/user/:userId").get(getUserPlaylists);
 

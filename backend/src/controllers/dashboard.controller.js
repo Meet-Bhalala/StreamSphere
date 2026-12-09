@@ -52,9 +52,23 @@ const getChannelStats = asyncHandler(async (req, res) => {
 
     stats.totalLikes=totalLikes[0]?.totalLikes||0
 
-    const totalSubscribers=await Subscription.countDocuments({channel})
+    const totalSubscribers=await Subscription.aggregate([
+        {
+            $match:{
+                channel:new mongoose.Types.ObjectId(channel)
+            }
+        },
+        {
+            $group:{
+                _id:"$subscriber"
+            }
+        },
+        {
+            $count:"totalSubscribers"
+        }
+    ])
 
-    stats.totalSubscribers=totalSubscribers
+    stats.totalSubscribers=totalSubscribers[0]?.totalSubscribers || 0
 
     return res.status(200)
     .json(new ApiResponse(200,stats,"Stats fetched successfully"))

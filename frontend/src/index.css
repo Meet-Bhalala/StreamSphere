@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: light dark;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #111111;
+
+  font-synthesize: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: #111111;
+}
+
+#root {
+  text-align: center;
+  width: 100%;
+  background-color: #111111;
+}
+
+.theme-light {
+  color: #1f2937;
+  background-color: #ffffff;
+}
+
+.theme-light .bg-\[\#111111\] {
+  background-color: #ffffff;
+}
+
+.theme-light .bg-\[\#1e293b\] {
+  background-color: #f1f5f9;
+}
+
+.theme-light .bg-slate-900\/70,
+.theme-light .bg-slate-800\/40,
+.theme-light .bg-slate-800\/30,
+.theme-light .bg-slate-800\/50 {
+  background-color: #f8fafc;
+}
+
+.theme-light .bg-slate-800,
+.theme-light .bg-slate-700 {
+  background-color: #e2e8f0;
+}
+
+.theme-light .text-slate-200,
+.theme-light .text-slate-300,
+.theme-light .text-slate-400,
+.theme-light .text-white,
+.theme-light .text-light,
+.theme-light .text-secondary,
+.theme-light .text-primary,
+.theme-light .form-label,
+.theme-light .btn-link {
+  color: #1f2937;
+}
+
+.theme-light .text-white {
+  color: #1f2937 !important;
+}
+
+.theme-light .bg-black\/80.text-white,
+.theme-light .bg-black\/70.text-white {
+  color: #ffffff !important;
+}
+
+.theme-light .channel-hero-text {
+  color: #ffffff !important;
+}
+
+.user-hero-contact {
+  color: #e2e8f0 !important;
+}
+
+.channel-hero-contact {
+  color: #e2e8f0 !important;
+}
+
+.profile-banner-overlay {
+  background: linear-gradient(to top, rgba(17, 17, 17, 0.72), rgba(17, 17, 17, 0.2) 58%, transparent);
+}
+
+.theme-light .profile-banner-overlay {
+  background: linear-gradient(to top, rgba(17, 17, 17, 0.72), rgba(17, 17, 17, 0.2) 58%, transparent);
+}
+
+.theme-light .border-slate-800,
+.theme-light .border-slate-700,
+.theme-light .border-slate-600 {
+  border-color: #cbd5e1;
+}
+
+.theme-light input,
+.theme-light textarea,
+.theme-light select {
+  color: #1f2937;
+}
+
+.theme-light input::placeholder,
+.theme-light textarea::placeholder {
+  color: #64748b;
+}
+
+.theme-light .theme-toggle:hover {
+  background-color: #e2e8f0;
+}
+
+.theme-light .card.bg-dark {
+  background-color: #ffffff !important;
+  color: #1f2937 !important;
+}
+
+.theme-light .form-control.bg-secondary {
+  background-color: #f1f5f9;
+  color: #1f2937 !important;
+}
+
+.theme-light .form-label.text-light,
+.theme-light .form-control.text-light,
+.theme-light .form-control.text-light::placeholder {
+  color: #1f2937 !important;
+}
+
+.theme-light .form-control::placeholder {
+  color: #64748b !important;
+}

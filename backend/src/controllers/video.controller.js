@@ -5,22 +5,21 @@ import {ApiError} from "../utils/ApiError.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {asyncHandler} from "../utils/asyncHandler.js"
 import {deleteOnCloudinary, uploadOnCloudinary} from "../utils/cloudinary.js"
+import {Like} from "../models/like.model.js"
 
 
 const getAllVideos = asyncHandler(async (req, res) => {
-    let { page = 1, limit = 10, query, sortBy="createdAt", sortType, userId } = req.query
+    let { page = 1, limit = 10, query, sortBy="createdAt", sortType } = req.query
     page=Math.max(1, parseInt(page))
     limit=Math.max(1, parseInt(limit))
-
-    if(!userId || !mongoose.Types.ObjectId.isValid(userId))
-    {
-        throw new ApiError(400,"user id is not valid or not given")
-    }
 
     const filter={}
     if(query)
     {
-        filter.title={$regex:query,$options:"i"}
+        filter.$or = [
+            { title: { $regex: query, $options: "i" } },
+            { description: { $regex: query, $options: "i" } }
+        ];
     }
 
     const sortTypeNo=sortType!="desc"?1:-1;
@@ -28,6 +27,7 @@ const getAllVideos = asyncHandler(async (req, res) => {
     const videos=await Video.find(
         filter
     )
+    .populate("owner","fullName email username avatar")
     .sort({[sortBy]:sortTypeNo})
     .skip((page-1)*limit)
     .limit(limit)
@@ -42,8 +42,8 @@ const publishAVideo = asyncHandler(async (req, res) => {
     {
         throw new ApiError(400,"title and description required");
     }
-    const localVideoFile=req.files?.videoFile[0].path;
-    const localThumbnail=req.files?.thumbnail[0].path;
+    const localVideoFile=req.files?.videoFile?.[0]?.path;
+    const localThumbnail=req.files?.thumbnail?.[0]?.path;
     if(!localVideoFile || !localThumbnail)
     {
         throw new ApiError(400,"Video file and Thumbnail is required")
@@ -89,15 +89,17 @@ const getVideoById = asyncHandler(async (req, res) => {
         {
             new:true,
         }
-    ).populate("owner","fullName email username")
+    ).populate("owner","fullName email username avatar")
 
     if(!video)
     {
         throw new ApiError(404,"Video does not exist")
     }
 
+    const videoData = video.toObject()
+    videoData.likesCount = await Like.countDocuments({ video: video._id })
     return res.status(200)
-    .json(new ApiResponse(200,video,"Video fetched successfully"))
+    .json(new ApiResponse(200, videoData, "Video fetched successfully"))
 })
 
 
@@ -122,26 +124,26 @@ const updateVideo = asyncHandler(async (req, res) => {
     }
 
      const {title,description}=req.body
+     const trimmedTitle=title?.trim()
+     const trimmedDescription=description?.trim()
 
     const thumbnailLocalPath=req.file?.path
     
-    if(!title && !description && !thumbnailLocalPath)
+    if(!trimmedTitle && !trimmedDescription && !thumbnailLocalPath)
     {
         throw new ApiError(400,"there is nothing to update")
     }
 
-    if(title) video.title=title;
-    if(description) video.description=description
+    if(trimmedTitle) video.title=trimmedTitle;
+    if(trimmedDescription) video.description=trimmedDescription
     let oldThumbnail
 
     if(thumbnailLocalPath)
     {
         const thumbnail=await uploadOnCloudinary(thumbnailLocalPath);
-        if(thumbnail?.url)
-        {
-            oldThumbnail=video.thumbnail
-            video.thumbnail=thumbnail.url
-        } 
+        if(!thumbnail?.url) throw new ApiError(500,"Thumbnail upload failed")
+        oldThumbnail=video.thumbnail
+        video.thumbnail=thumbnail.url
     }
 
     await video.save();

@@ -14,24 +14,27 @@ const toggleSubscription = asyncHandler(async (req, res) => {
         throw new ApiError(400,"channel id is invalid or not exist")
     }
 
-    let sub=await Subscription.findOne(
-        {
-            subscriber:req.user?._id,
-            channel:channelId
-        }
-    )
+    if(req.user?._id.toString() === channelId.toString())
+    {
+        throw new ApiError(400,"You cannot subscribe to your own channel")
+    }
+
+    const subscriptionFilter = {
+        subscriber:req.user?._id,
+        channel:channelId
+    }
+
+    let sub=await Subscription.findOne(subscriptionFilter)
 
     if(sub)
     {
-        await sub.deleteOne()
+        // Remove any legacy duplicate rows for this subscriber/channel pair.
+        await Subscription.deleteMany(subscriptionFilter)
         sub=null
     }
     else{
         sub=await Subscription.create(
-            {
-                subscriber:req.user?._id,
-                channel:channelId
-            }
+            subscriptionFilter
         )
     }
 
@@ -109,7 +112,7 @@ const getSubscribedChannels = asyncHandler(async (req, res) => {
                         $project:{
                             username:1,
                             avatar:1,
-                            coverImg:1,
+                            coverImage:1,
                         }
                     }
                 ]

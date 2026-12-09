@@ -89,8 +89,6 @@ const getUserPlaylists = asyncHandler(async (req, res) => {
                 thumbnail:1,
                 createdAt:1,
                 updatedAt:1,
-                firstVideo:0,
-                firstVideoData:0,
             }
         }
     ])
@@ -130,6 +128,54 @@ const getPlaylistById = asyncHandler(async (req, res) => {
                 localField:"videos",
                 foreignField:"_id",
                 as:"videos"
+            }
+        },
+        {
+            $lookup:{
+                from:"users",
+                localField:"videos.owner",
+                foreignField:"_id",
+                pipeline:[
+                    {
+                        $project:{
+                            username:1,
+                            fullName:1,
+                            avatar:1,
+                        }
+                    }
+                ],
+                as:"videoOwners"
+            }
+        },
+        {
+            $set:{
+                videos:{
+                    $map:{
+                        input:"$videos",
+                        as:"video",
+                        in:{
+                            $mergeObjects:[
+                                "$$video",
+                                {
+                                    owner:{
+                                        $arrayElemAt:[
+                                            {
+                                                $filter:{
+                                                    input:"$videoOwners",
+                                                    as:"owner",
+                                                    cond:{
+                                                        $eq:["$$owner._id","$$video.owner"]
+                                                    }
+                                                }
+                                            },
+                                            0
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
             }
         },
         {
@@ -310,6 +356,38 @@ const updatePlaylist = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200,playlist,"playlist updated successfuly"))
 })
 
+const reorderPlaylist = asyncHandler(async (req, res) => {
+    const {playlistId} = req.params
+    const {videos} = req.body
+
+    if(!playlistId || !mongoose.Types.ObjectId.isValid(playlistId))
+    {
+        throw new ApiError(400,"playlist id is not valid or not given")
+    }
+
+    if(!Array.isArray(videos) || videos.some((videoId) => !mongoose.Types.ObjectId.isValid(videoId)))
+    {
+        throw new ApiError(400,"videos must be a valid array of video ids")
+    }
+
+    const playlist=await Playlist.findOneAndUpdate(
+        {
+            _id:playlistId,
+            owner:req.user?._id,
+        },
+        {videos},
+        {new:true}
+    )
+
+    if(!playlist)
+    {
+        throw new ApiError(404,"playlist does not exist or Not authorized")
+    }
+
+    return res.status(200)
+    .json(new ApiResponse(200,playlist,"playlist order updated successfully"))
+})
+
 export {
     createPlaylist,
     getUserPlaylists,
@@ -317,5 +395,6 @@ export {
     addVideoToPlaylist,
     removeVideoFromPlaylist,
     deletePlaylist,
-    updatePlaylist
+    updatePlaylist,
+    reorderPlaylist
 }

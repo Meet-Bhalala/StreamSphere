@@ -69,6 +69,7 @@ const getVideoComments = asyncHandler(async (req, res) => {
                 comment:"$content",
                 likes:1,
                 createdAt:1,
+                ownerId:"$owner._id",
                 username:"$owner.username",
                 avatar:"$owner.avatar"
             }
@@ -83,6 +84,57 @@ const getVideoComments = asyncHandler(async (req, res) => {
 
     return res.status(200)
     .json(new ApiResponse(200,comments,"comments on video"))
+})
+
+const getCommentedVideos = asyncHandler(async (req, res) => {
+    const commentedVideos = await Comment.aggregate([
+        {
+            $match: {
+                owner: new mongoose.Types.ObjectId(req.user._id)
+            }
+        },
+        {
+            $sort: {
+                createdAt: -1
+            }
+        },
+        {
+            $lookup: {
+                from: "videos",
+                localField: "video",
+                foreignField: "_id",
+                as: "video"
+            }
+        },
+        {
+            $unwind: "$video"
+        },
+        {
+            $group: {
+                _id: "$video._id",
+                video: { $first: "$video" },
+                latestComment: { $first: "$content" },
+                latestCommentAt: { $first: "$createdAt" },
+                commentCount: { $sum: 1 }
+            }
+        },
+        {
+            $sort: {
+                latestCommentAt: -1
+            }
+        },
+        {
+            $project: {
+                _id: 0,
+                video: 1,
+                latestComment: 1,
+                commentCount: 1
+            }
+        }
+    ])
+
+    return res.status(200)
+        .json(new ApiResponse(200, commentedVideos, "commented videos"))
 })
 
 const addComment = asyncHandler(async (req, res) => {
@@ -181,7 +233,8 @@ const deleteComment = asyncHandler(async (req, res) => {
 
 export {
     getVideoComments, 
-    addComment, 
+    getCommentedVideos,
+    addComment,
     updateComment,
     deleteComment
 }
