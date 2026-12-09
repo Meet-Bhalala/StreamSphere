@@ -52,7 +52,7 @@ const publishAVideo = asyncHandler(async (req, res) => {
 
     const videoFile=await uploadOnCloudinary(localVideoFile)
     const thumbnail=await uploadOnCloudinary(localThumbnail)
-    if(!videoFile?.url || !thumbnail?.url)
+    if(!videoFile?.secure_url || !thumbnail?.secure_url)
     {
         throw new ApiError(500,"something went wrong")
     }
@@ -61,8 +61,8 @@ const publishAVideo = asyncHandler(async (req, res) => {
 
     console.log(videoFile);
     const video= await Video.create({
-        videoFile:videoFile.url,
-        thumbnail:thumbnail.url,
+        videoFile:videoFile.secure_url,
+        thumbnail:thumbnail.secure_url,
         title,
         description,
         duration:videoFile.duration  || 0,
